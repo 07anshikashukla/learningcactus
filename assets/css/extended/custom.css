@@ -1,0 +1,37 @@
+img {
+    height: 90px !important;
+    width: auto;
+}
+
+header .header-inner {
+    justify-content: flex-start !important;
+}
+
+header .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+nav {
+    max-width: none !important; /* Override theme's max-width */
+    width: 100%; /* Ensure it spans full width */
+}
+
+.first-page img{
+    height: 200px !important;
+    width: auto;
+}
+
+body {
+    font-family: none !important;
+}
+
+:root {
+    --theme: rgba(255, 255, 255, 1);
+    --entry: rgba(255, 255, 255, 1);
+}
+
+.list {
+    background: none !important;
+}

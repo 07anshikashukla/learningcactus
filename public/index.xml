@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>My New Hugo Site</title>
+    <link>https://example.org/</link>
+    <description>Recent content on My New Hugo Site</description>
+    <generator>Hugo -- 0.154.2</generator>
+    <language>en-us</language>
+    <lastBuildDate>Mon, 05 Jan 2026 16:44:45 +0530</lastBuildDate>
+    <atom:link href="https://example.org/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>How Load Balancers Really Work (Without Cloud Buzzwords)</title>
+      <link>https://example.org/posts/how-load-balancers-really-work/</link>
+      <pubDate>Mon, 05 Jan 2026 16:44:45 +0530</pubDate>
+      <guid>https://example.org/posts/how-load-balancers-really-work/</guid>
+      <description>&lt;p&gt;When people hear load balancer, they often imagine a magical box that “handles traffic at scale”.
+In reality, a load balancer is much simpler and much more powerful than that.&lt;/p&gt;
+&lt;p&gt;This post explains what load balancers actually do, why they exist, and how they behave under the hood, without mentioning any specific cloud provider or tool.&lt;/p&gt;
+&lt;hr&gt;
+&lt;p&gt;&lt;strong&gt;The Core Problem&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;Imagine you run a website on a single server.&lt;/p&gt;
+&lt;p&gt;At first:&lt;/p&gt;</description>
+    </item>
+  </channel>
+</rss>
