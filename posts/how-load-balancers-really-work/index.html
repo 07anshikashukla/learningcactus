@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en" dir="auto" data-theme="auto">
+
+<head><meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta name="robots" content="index, follow">
+<title>How Load Balancers Really Work (Without Cloud Buzzwords) | Learning Cactus</title>
+<meta name="keywords" content="">
+<meta name="description" content="When people hear load balancer, they often imagine a magical box that “handles traffic at scale”.
+In reality, a load balancer is much simpler and much more powerful than that.
+This post explains what load balancers actually do, why they exist, and how they behave under the hood, without mentioning any specific cloud provider or tool.
+
+The Core Problem
+Imagine you run a website on a single server.
+At first:">
+<meta name="author" content="">
+<link rel="canonical" href="https://07anshikashukla.github.io/learningcactus/posts/how-load-balancers-really-work/">
+<link crossorigin="anonymous" href="/learningcactus/assets/css/stylesheet.d919c116234492a3f2dbc00f72dd22ef31d7282e7a9521a04f0ebbb88548b486.css" integrity="sha256-2RnBFiNEkqPy28APct0i7zHXKC56lSGgTw67uIVItIY=" rel="preload stylesheet" as="style">
+<link rel="icon" href="https://07anshikashukla.github.io/learningcactus/favicon.ico">
+<link rel="icon" type="image/png" sizes="16x16" href="https://07anshikashukla.github.io/learningcactus/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="https://07anshikashukla.github.io/learningcactus/favicon-32x32.png">
+<link rel="apple-touch-icon" href="https://07anshikashukla.github.io/learningcactus/apple-touch-icon.png">
+<link rel="mask-icon" href="https://07anshikashukla.github.io/learningcactus/safari-pinned-tab.svg">
+<meta name="theme-color" content="#2e2e33">
+<meta name="msapplication-TileColor" content="#2e2e33">
+<link rel="alternate" hreflang="en" href="https://07anshikashukla.github.io/learningcactus/posts/how-load-balancers-really-work/">
+<noscript>
+    <style>
+        #theme-toggle,
+        .top-link {
+            display: none;
+        }
+
+    </style>
+    <style>
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --theme: rgb(29, 30, 32);
+                --entry: rgb(46, 46, 51);
+                --primary: rgb(218, 218, 219);
+                --secondary: rgb(155, 156, 157);
+                --tertiary: rgb(65, 66, 68);
+                --content: rgb(196, 196, 197);
+                --code-block-bg: rgb(46, 46, 51);
+                --code-bg: rgb(55, 56, 62);
+                --border: rgb(51, 51, 51);
+                color-scheme: dark;
+            }
+
+            .list {
+                background: var(--theme);
+            }
+
+            .toc {
+                background: var(--entry);
+            }
+        }
+
+        @media (prefers-color-scheme: light) {
+            .list::-webkit-scrollbar-thumb {
+                border-color: var(--code-bg);
+            }
+        }
+
+    </style>
+</noscript>
+<script>
+    if (localStorage.getItem("pref-theme") === "dark") {
+        document.querySelector("html").dataset.theme = 'dark';
+    } else if (localStorage.getItem("pref-theme") === "light") {
+       document.querySelector("html").dataset.theme = 'light';
+    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.querySelector("html").dataset.theme = 'dark';
+    } else {
+        document.querySelector("html").dataset.theme = 'light';
+    }
+
+</script><meta property="og:url" content="https://07anshikashukla.github.io/learningcactus/posts/how-load-balancers-really-work/">
+  <meta property="og:site_name" content="Learning Cactus">
+  <meta property="og:title" content="How Load Balancers Really Work (Without Cloud Buzzwords)">
+  <meta property="og:description" content="When people hear load balancer, they often imagine a magical box that “handles traffic at scale”. In reality, a load balancer is much simpler and much more powerful than that.
+This post explains what load balancers actually do, why they exist, and how they behave under the hood, without mentioning any specific cloud provider or tool.
+The Core Problem
+Imagine you run a website on a single server.
+At first:">
+  <meta property="og:locale" content="en-us">
+  <meta property="og:type" content="article">
+    <meta property="article:section" content="posts">
+    <meta property="article:published_time" content="2026-01-05T16:44:45+05:30">
+    <meta property="article:modified_time" content="2026-01-05T16:44:45+05:30">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="How Load Balancers Really Work (Without Cloud Buzzwords)">
+<meta name="twitter:description" content="When people hear load balancer, they often imagine a magical box that “handles traffic at scale”.
+In reality, a load balancer is much simpler and much more powerful than that.
+This post explains what load balancers actually do, why they exist, and how they behave under the hood, without mentioning any specific cloud provider or tool.
+
+The Core Problem
+Imagine you run a website on a single server.
+At first:">
+
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position":  1 ,
+      "name": "Posts",
+      "item": "https://07anshikashukla.github.io/learningcactus/posts/"
+    }, 
+    {
+      "@type": "ListItem",
+      "position":  2 ,
+      "name": "How Load Balancers Really Work (Without Cloud Buzzwords)",
+      "item": "https://07anshikashukla.github.io/learningcactus/posts/how-load-balancers-really-work/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "How Load Balancers Really Work (Without Cloud Buzzwords)",
+  "name": "How Load Balancers Really Work (Without Cloud Buzzwords)",
+  "description": "When people hear load balancer, they often imagine a magical box that “handles traffic at scale”. In reality, a load balancer is much simpler and much more powerful than that.\nThis post explains what load balancers actually do, why they exist, and how they behave under the hood, without mentioning any specific cloud provider or tool.\nThe Core Problem\nImagine you run a website on a single server.\nAt first:\n",
+  "keywords": [
+    
+  ],
+  "articleBody": "When people hear load balancer, they often imagine a magical box that “handles traffic at scale”. In reality, a load balancer is much simpler and much more powerful than that.\nThis post explains what load balancers actually do, why they exist, and how they behave under the hood, without mentioning any specific cloud provider or tool.\nThe Core Problem\nImagine you run a website on a single server.\nAt first:\nEverything works Traffic is low Life is good Then traffic grows:\nRequests pile up Responses slow down The server crashes You add a second server.\nNow the real question appears:\nHow does a user know which server to talk to?\nUsers need one stable address.\nServers need flexibility to scale.\nThis mismatch is why load balancers exist.\nWhat a Load Balancer Is\nA load balancer is:\nA stable network endpoint that receives incoming traffic and forwards each request to one of many backend servers.\nKey point:\nClients never talk to backend servers directly Backend servers can change freely The load balancer acts as a traffic switch. Clients want: ONE address\nSystems want: MANY servers\nThe load balancer bridges this contradiction.\nThe Core Clarification\nA single load balancer distributes traffic across multiple instances of the same service, not different microservices.\nThis is fundamental.\nA load balancer answers:\n“Which replica of this service should handle this request?”\nNot:\n“Which service should handle this request?”\nEach microservice has its own set of replicas.\nClient → LB (user-service) → user-1 → user-2 → LB (payment-service) → pay-1 → pay-2 One LB per service boundary (or one routing layer in front, like ingress).\nLoad balancers assume:\n“All targets are functionally identical.”\nThe Core Question\nWhen a new server is created dynamically, how does a load balancer discover it and start sending traffic to it?\nThis sounds magical — but it’s not.\nHigh-Level Truth\nA load balancer does not “find” servers on its own.\nInstead:\nSome external control system explicitly tells the load balancer: “Here is a new backend. Start checking it.”\nThe load balancer is passive: it does not create instances, discover them, or decide when to scale. It simply routes traffic to a list of backends provided by an external control system. That is why discovery is orchestrated, not automatic.\nBehind the Scenes: The Three Actors\nThere are conceptually three logical components involved:\n[ Control Plane ] | v [ Load Balancer ] \u003c——\u003e [ Backend Servers ] Let’s break their roles.\n1️. The Backend Server (New Instance)\nWhen a new instance is created it gets assigned,\nAn IP address Network connectivity\n⚠️ It does NOT announce itself.\n⚠️ It does NOT talk to the load balancer. Servers are kind of dumb workers.\n2. The Control Plane (The Brain)\nThis is the most important and least understood piece.\nThe control plane:\nKnows desired state Knows current state Reconciles differences Examples (conceptually):\nAuto-scaler Orchestrator Cluster manager Its job:\n“I want N healthy servers behind this service. Let’s make it happen.”\n3. The Load Balancer (The Traffic Switch)\nThe load balancer:\nMaintains a routing table of registered, healthy, and reachable backends (servers) and sends traffic to them. Step-by-Step: What REALLY Happens\nLet’s walk through a real sequence.\nStep 1: Scaling Decision Is Made\nThe control plane decides:\nCurrent servers: 2 Desired servers: 3 → Create 1 more server Step 2: New Server Is Created\nVM/container is started IP is assigned App process starts At this moment, Load balancer knows NOTHING about the new instance.\nStep 3: Control Plane Registers the Server\nThe control plane now performs an explicit action of adding the newly created server to the internal list (often called a service registry or target list) of available healthy servers:\nRegister backend: IP: 10.0.2.15 Port: 80 Service: backend-service This could be:\nAn API call A config update A dynamic config push This service registry or target list is maintained by the control plane, something like a registry from where the LB can fetch or know about the health of the server.\nStep 4: Load Balancer Starts Health Checks\nA load balancer must know which backend servers are alive and able to handle requests. To do this, it continuously verifies the health of every registered backend.\nAfter a server is registered, the load balancer begins periodic probing. This process is called a health check.\nHealth checks are configured for every service, so that the existing or newly created instances for a specific service follow a common health check rule.\nMost commonly, a health check is an HTTP or HTTPS request (for example, GET /health), sent at regular intervals.\nGET /health Server responds a successful response (e.g., 200 OK). Only servers that consistently pass health checks are considered eligible for traffic and added to routing pool of the Load balancer.\nStep 5: Traffic Begins Flowing\nNow and only now traffic is routed to this new server.\nFrom client’s perspective:\nNothing changed Same endpoint Same behavior Summary\nA load balancer provides a single stable endpoint for many backend servers. It distributes traffic across replicas of the same service, not different services. Load balancers are not responsible for registration or deregistration of servers. Health checks allows to determine healthy servers to which traffic can be routed. What’s Next\nThis post focused on how load balancers work at a fundamental level. In upcoming posts, I plan to cover:\nWhat Is a Control Plane and Why Load Balancers Don’t Discover Servers How Auto Scaling Fits into the Bigger Picture How Ingress Controllers Route Traffic to Different Services and How They Differ from Load Balancers Each post builds on the previous one, starting from fundamentals and gradually moving toward more complex system design concepts.\nMore posts in this series coming soon.\n",
+  "wordCount" : "949",
+  "inLanguage": "en",
+  "datePublished": "2026-01-05T16:44:45+05:30",
+  "dateModified": "2026-01-05T16:44:45+05:30",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://07anshikashukla.github.io/learningcactus/posts/how-load-balancers-really-work/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "Learning Cactus",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://07anshikashukla.github.io/learningcactus/favicon.ico"
+    }
+  }
+}
+</script>
+</head>
+<body id="top">
+    <header class="header">
+    <nav class="nav">
+        <div class="logo">
+            <a href="https://07anshikashukla.github.io/learningcactus/" accesskey="h" title="Learning Cactus (Alt + H)">
+                <img src="https://07anshikashukla.github.io/images/logo.png" alt="" aria-label="logo"
+                    height="30">Learning Cactus</a>
+            <div class="logo-switches">
+                <button id="theme-toggle" accesskey="t" title="(Alt + T)" aria-label="Toggle theme">
+                    <svg id="moon" xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg id="sun" xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <ul id="menu">
+        </ul>
+    </nav>
+</header>
+<main class="main">
+
+<article class="post-single">
+  <header class="post-header">
+    
+    <h1 class="post-title entry-hint-parent">
+      How Load Balancers Really Work (Without Cloud Buzzwords)
+    </h1>
+    <div class="post-meta"><span title='2026-01-05 16:44:45 +0530 IST'>January 5, 2026</span>
+
+</div>
+  </header> 
+  <div class="post-content"><p>When people hear load balancer, they often imagine a magical box that “handles traffic at scale”.
+In reality, a load balancer is much simpler and much more powerful than that.</p>
+<p>This post explains what load balancers actually do, why they exist, and how they behave under the hood, without mentioning any specific cloud provider or tool.</p>
+<hr>
+<p><strong>The Core Problem</strong></p>
+<p>Imagine you run a website on a single server.</p>
+<p>At first:</p>
+<ul>
+<li>Everything works</li>
+<li>Traffic is low</li>
+<li>Life is good</li>
+</ul>
+<p>Then traffic grows:</p>
+<ul>
+<li>Requests pile up</li>
+<li>Responses slow down</li>
+<li>The server crashes</li>
+</ul>
+<p>You add a second server.</p>
+<p>Now the real question appears:</p>
+<blockquote>
+<p><strong>How does a user know which server to talk to?</strong></p>
+</blockquote>
+<p>Users need <strong>one stable address.</strong><br>
+Servers need <strong>flexibility to scale.</strong></p>
+<p>This mismatch is why load balancers exist.</p>
+<hr>
+<p><strong>What a Load Balancer Is</strong></p>
+<p>A load balancer is:</p>
+<blockquote>
+<p>A stable network endpoint that receives incoming traffic and forwards each request to one of many backend servers.</p>
+</blockquote>
+<p>Key point:</p>
+<ul>
+<li>Clients never talk to backend servers directly</li>
+<li>Backend servers can change freely
+The load balancer acts as a <strong>traffic switch.</strong></li>
+</ul>
+<p>Clients want:
+<code>ONE address</code></p>
+<p>Systems want:
+<code>MANY servers</code></p>
+<p>The load balancer bridges this contradiction.</p>
+<hr>
+<p><strong>The Core Clarification</strong></p>
+<blockquote>
+<p><strong>A single load balancer distributes traffic across multiple instances of the same service, not different microservices.</strong></p>
+</blockquote>
+<p>This is fundamental.</p>
+<p>A load balancer answers:</p>
+<blockquote>
+<p>“Which replica of this service should handle this request?”</p>
+</blockquote>
+<p>Not:</p>
+<blockquote>
+<p>“Which service should handle this request?”</p>
+</blockquote>
+<p>Each microservice has its own set of replicas.</p>
+<pre tabindex="0"><code>Client
+→ LB (user-service) → user-1
+                    → user-2
+
+→ LB (payment-service) → pay-1
+                       → pay-2
+</code></pre><p><strong><em>One LB per service boundary</em></strong>
+(or one routing layer in front, like ingress).</p>
+<p>Load balancers assume:</p>
+<blockquote>
+<p>“All targets are functionally identical.”</p>
+</blockquote>
+<hr>
+<p><strong>The Core Question</strong></p>
+<blockquote>
+<p><strong>When a new server is created dynamically, how does a load balancer discover it and start sending traffic to it?</strong></p>
+</blockquote>
+<p>This sounds magical — but it’s not.</p>
+<hr>
+<p><strong>High-Level Truth</strong></p>
+<p>A load balancer does not “find” servers on its own.</p>
+<p>Instead:</p>
+<blockquote>
+<p><strong>Some external control system explicitly tells the load balancer: “Here is a new backend. Start checking it.”</strong></p>
+</blockquote>
+<p>The load balancer is passive: it does not create instances, discover them, or decide when to scale. It simply routes traffic to a list of backends provided by an external control system. That is why discovery is orchestrated, not automatic.</p>
+<hr>
+<p><strong>Behind the Scenes: The Three Actors</strong></p>
+<p>There are conceptually <strong>three logical components</strong> involved:</p>
+<pre tabindex="0"><code>[ Control Plane ]
+       |
+       v
+[ Load Balancer ] &lt;——&gt; [ Backend Servers ]
+</code></pre><p>Let’s break their roles.</p>
+<hr>
+<p><strong><em>1️. The Backend Server (New Instance)</em></strong></p>
+<p>When a new instance is created it gets assigned,</p>
+<ul>
+<li>An IP address</li>
+<li>Network connectivity<br>
+⚠️ It does NOT announce itself.<br>
+⚠️ It does NOT talk to the load balancer.</li>
+</ul>
+<p>Servers are kind of dumb workers.</p>
+<p><strong><em>2. The Control Plane (The Brain)</em></strong></p>
+<p>This is the <strong>most important and least understood piece</strong>.</p>
+<p>The control plane:</p>
+<ul>
+<li>Knows <strong>desired state</strong></li>
+<li>Knows <strong>current state</strong></li>
+<li>Reconciles differences</li>
+</ul>
+<p>Examples (conceptually):</p>
+<ul>
+<li>Auto-scaler</li>
+<li>Orchestrator</li>
+<li>Cluster manager</li>
+</ul>
+<p>Its job:</p>
+<blockquote>
+<p>“I want N healthy servers behind this service. Let&rsquo;s make it happen.”</p>
+</blockquote>
+<hr>
+<p><strong><em>3. The Load Balancer (The Traffic Switch)</em></strong></p>
+<p>The load balancer:</p>
+<ul>
+<li>Maintains a routing table of registered, healthy, and reachable backends (servers) and sends traffic to them.</li>
+</ul>
+<hr>
+<p><strong>Step-by-Step: What REALLY Happens</strong></p>
+<p>Let’s walk through a real sequence.</p>
+<p><strong><em>Step 1: Scaling Decision Is Made</em></strong></p>
+<p>The control plane decides:</p>
+<pre tabindex="0"><code>Current servers: 2
+Desired servers: 3
+→ Create 1 more server
+</code></pre><p><strong><em>Step 2: New Server Is Created</em></strong></p>
+<ul>
+<li>VM/container is started</li>
+<li>IP is assigned</li>
+<li>App process starts</li>
+</ul>
+<p>At this moment, Load balancer knows <strong>NOTHING</strong> about the new instance.</p>
+<p><strong><em>Step 3: Control Plane Registers the Server</em></strong></p>
+<p>The control plane now performs an explicit action of adding the newly created server to the internal list (often called a service registry or target list) of available healthy servers:</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-yaml" data-lang="yaml"><span style="display:flex;"><span><span style="color:#f92672">Register backend</span>:
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">IP</span>: <span style="color:#ae81ff">10.0.2.15</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">Port</span>: <span style="color:#ae81ff">80</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#f92672">Service</span>: <span style="color:#ae81ff">backend-service</span>
+</span></span></code></pre></div><p>This could be:</p>
+<ul>
+<li>An API call</li>
+<li>A config update</li>
+<li>A dynamic config push</li>
+</ul>
+<p>This service registry or target list is maintained by the control plane, something like a registry from where the LB can fetch or know about the health of the server.</p>
+<p><strong><em>Step 4: Load Balancer Starts Health Checks</em></strong></p>
+<p>A load balancer must know which backend servers are alive and able to handle requests.
+To do this, it continuously verifies the health of every registered backend.</p>
+<p>After a server is registered, the load balancer begins periodic probing.
+This process is called a <strong>health check</strong>.</p>
+<p>Health checks are configured for every service, so that the existing or newly created instances for a specific service follow a common
+health check rule.</p>
+<p>Most commonly, a health check is an HTTP or HTTPS request (for example, GET /health), sent at regular intervals.</p>
+<pre tabindex="0"><code>GET /health
+</code></pre><ul>
+<li>Server responds a successful response (e.g., 200 OK).</li>
+</ul>
+<p>Only servers that consistently pass health checks are considered eligible for traffic and added to routing pool of the Load balancer.</p>
+<p><strong><em>Step 5: Traffic Begins Flowing</em></strong></p>
+<p>Now and only now traffic is routed to this new server.</p>
+<p>From client’s perspective:</p>
+<ul>
+<li>Nothing changed</li>
+<li>Same endpoint</li>
+<li>Same behavior</li>
+</ul>
+<hr>
+<p><strong>Summary</strong></p>
+<ul>
+<li>A load balancer provides a single stable endpoint for many backend servers.</li>
+<li>It distributes traffic across replicas of the same service, not different services.</li>
+<li>Load balancers are not responsible for registration or deregistration of servers.</li>
+<li>Health checks allows to determine healthy servers to which traffic can be routed.</li>
+</ul>
+<hr>
+<p><strong><em>What’s Next</em></strong></p>
+<p>This post focused on how load balancers work at a fundamental level. In upcoming posts, I plan to cover:</p>
+<ul>
+<li><strong>What Is a Control Plane and Why Load Balancers Don’t Discover Servers</strong></li>
+<li><strong>How Auto Scaling Fits into the Bigger Picture</strong></li>
+<li><strong>How Ingress Controllers Route Traffic to Different Services and How They Differ from Load Balancers</strong></li>
+</ul>
+<p>Each post builds on the previous one, starting from fundamentals and gradually moving toward more complex system design concepts.</p>
+<hr>
+<p><strong><em>More posts in this series coming soon.</em></strong></p>
+
+
+  </div>
+
+  <footer class="post-footer">
+    <ul class="post-tags">
+    </ul>
+  </footer>
+</article>
+    </main>
+    
+<footer class="footer">
+        <span>&copy; 2026 <a href="https://07anshikashukla.github.io/learningcactus/">Learning Cactus</a></span> · 
+
+    <span>
+        Powered by
+        <a href="https://gohugo.io/" rel="noopener noreferrer" target="_blank">Hugo</a> &
+        <a href="https://github.com/adityatelange/hugo-PaperMod/" rel="noopener" target="_blank">PaperMod</a>
+    </span>
+</footer>
+<a href="#top" aria-label="go to top" title="Go to Top (Alt + G)" class="top-link" id="top-link" accesskey="g">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 6" fill="currentColor">
+        <path d="M12 6H0l6-6z" />
+    </svg>
+</a>
+
+<script>
+    let menu = document.getElementById('menu');
+    if (menu) {
+        
+        const scrollPosition = localStorage.getItem("menu-scroll-position");
+        if (scrollPosition) {
+            menu.scrollLeft = parseInt(scrollPosition, 10);
+        }
+        
+        menu.onscroll = function () {
+            localStorage.setItem("menu-scroll-position", menu.scrollLeft);
+        }
+    }
+
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener("click", function (e) {
+            e.preventDefault();
+            var id = this.getAttribute("href").substr(1);
+            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView({
+                    behavior: "smooth"
+                });
+            } else {
+                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView();
+            }
+            if (id === "top") {
+                history.replaceState(null, null, " ");
+            } else {
+                history.pushState(null, null, `#${id}`);
+            }
+        });
+    });
+
+</script>
+<script>
+    var mybutton = document.getElementById("top-link");
+    window.onscroll = function () {
+        if (document.body.scrollTop > 800 || document.documentElement.scrollTop > 800) {
+            mybutton.style.visibility = "visible";
+            mybutton.style.opacity = "1";
+        } else {
+            mybutton.style.visibility = "hidden";
+            mybutton.style.opacity = "0";
+        }
+    };
+
+</script>
+<script>
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+        const html = document.querySelector("html");
+        if (html.dataset.theme === "dark") {
+            html.dataset.theme = 'light';
+            localStorage.setItem("pref-theme", 'light');
+        } else {
+            html.dataset.theme = 'dark';
+            localStorage.setItem("pref-theme", 'dark');
+        }
+    })
+
+</script>
+</body>
+
+</html>
